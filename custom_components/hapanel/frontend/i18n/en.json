@@ -668,5 +668,20 @@
   "Schnellzugriffe (bis zu 4, kommagetrennt)": "Shortcuts (up to 4, comma separated)",
   "Konfiguration (JSON)": "Configuration (JSON)",
   "Räume bearbeiten": "Edit rooms",
-  "Raum entfernen": "Remove room"
+  "Raum entfernen": "Remove room",
+  "Automatisch nach Sonnenstand: Morgen, Tag, Abend und Nacht.": "Automatically follows the sun: morning, day, evening and night.",
+  "Morgenbild": "Morning image",
+  "Tagesbild": "Daytime image",
+  "Abendbild": "Evening image",
+  "Bildformat": "Image layout",
+  "Im Raumbild einpassen": "Fit within room artwork",
+  "Panorama mit seitlichen Kacheln": "Panorama with tiles to the side",
+  "Seitenverhältnis": "Aspect ratio",
+  "Neue Lichtebene": "New light overlay",
+  "Transparentes Lichtbild": "Transparent light image",
+  "Helligkeit der Lichtquelle übernehmen": "Follow light brightness",
+  "Lichtebene hinzufügen": "Add light overlay",
+  "Tageslichtszene entfernen": "Remove daylight scene",
+  "Tageslichtszene und Lichtebenen": "Daylight scene and light overlays",
+  "Tageslichtszene hinzufügen": "Add daylight scene"
 }

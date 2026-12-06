@@ -48,3 +48,39 @@ def test_capability_gating_handles_old_and_malformed_clients():
     for dev in ({}, {"capabilities": []}, {"capabilities": {"presentation": True}}, {"capabilities": {"presentation": {"luxe": {"version": True}}}}):
         assert not luxe.supported(dev)
     assert luxe.supported({"capabilities": {"presentation": {"luxe": {"version": 1}}}})
+
+
+def scene_config():
+    return {"rooms": {"kitchen": {"image": "/local/fallback.webp", "scene": {
+        "images": {phase: f"/local/{phase}.webp" for phase in ("morning", "noon", "evening", "night")},
+        "layout": "panorama", "aspect_ratio": 16 / 9,
+        "overlays": [{"entity": "switch.hood", "image": "/local/hood.webp", "x": 0.2, "width": 0.8}],
+    }}}}
+
+
+def test_scene_roundtrip_and_older_app_fallback():
+    cfg = scene_config()
+    normalized = luxe.normalize(cfg)
+    assert normalized["rooms"]["kitchen"]["scene"] == cfg["rooms"]["kitchen"]["scene"]
+    old = {"luxe": cfg, "capabilities": {"presentation": {"luxe": {"version": 1}}}}
+    assert "scene" not in luxe.payload(old)["config"]["rooms"]["kitchen"]
+    assert luxe.payload(old)["config"]["rooms"]["kitchen"]["image"] == "/local/fallback.webp"
+    old["capabilities"]["presentation"]["luxe"]["scene"] = 1
+    assert luxe.scene_supported(old)
+    assert "scene" in luxe.payload(old)["config"]["rooms"]["kitchen"]
+
+
+@pytest.mark.parametrize("option,value", [("aspect_ratio", True), ("aspect_ratio", 0), ("aspect_ratio", float("nan")), ("layout", "other"), ("images", {}), ("starts", {})])
+def test_rejects_invalid_scene(option, value):
+    cfg = scene_config()
+    cfg["rooms"]["kitchen"]["scene"][option] = value
+    with pytest.raises(ValueError):
+        luxe.normalize(cfg)
+
+
+@pytest.mark.parametrize("option,value", [("width", 0.9), ("x", -0.1), ("height", 0), ("image", "file:///tmp/a"), ("image", ""), ("brightness", "true"), ("entity", "invalid")])
+def test_rejects_invalid_layer(option, value):
+    cfg = scene_config()
+    cfg["rooms"]["kitchen"]["scene"]["overlays"][0][option] = value
+    with pytest.raises(ValueError):
+        luxe.normalize(cfg)

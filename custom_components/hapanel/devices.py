@@ -661,6 +661,8 @@ class DeviceHub:
         cfg = luxe.normalize(value)
         if cfg["mode"] == "luxe" and not luxe.supported(dev):
             raise ValueError("This display app does not support Luxe yet")
+        if any("scene" in room for room in cfg["rooms"].values()) and not luxe.scene_supported(dev):
+            raise ValueError("Update the display app before configuring layered scenes")
         dev["luxe"] = cfg
         self._save()
         self.push_luxe(dev_id)

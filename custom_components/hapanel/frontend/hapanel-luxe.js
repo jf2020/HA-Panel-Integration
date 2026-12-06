@@ -52,6 +52,29 @@ export function openLuxe(p, d) {
       out.push(field('Bild bei eingeschaltetem Licht', room.image_on, value => setText(room, 'image_on', value)));
       out.push(field('Nachtbild', room.image_night, value => setText(room, 'image_night', value)));
       out.push(field('Licht für den Bildwechsel', room.light, value => setText(room, 'light', value), 'light.living_room'));
+      if (room.scene) {
+        const scene = room.scene;
+        const fields = [
+          p._el('p', {}, t('Automatisch nach Sonnenstand: Morgen, Tag, Abend und Nacht.')),
+          field('Morgenbild', scene.images.morning, value => { scene.images.morning = value; }),
+          field('Tagesbild', scene.images.noon, value => { scene.images.noon = value; }),
+          field('Abendbild', scene.images.evening, value => { scene.images.evening = value; }),
+          field('Nachtbild', scene.images.night, value => { scene.images.night = value; }),
+          p._row(t('Bildformat'), null, p._select(scene.layout || 'fit', [['fit', t('Im Raumbild einpassen')], ['panorama', t('Panorama mit seitlichen Kacheln')]], value => { scene.layout = value; })),
+          field('Seitenverhältnis', String(scene.aspect_ratio || 16 / 9), value => { scene.aspect_ratio = Number(value); }),
+        ];
+        (scene.overlays || []).forEach((layer, index) => fields.push(p._el('details', {}, p._el('summary', {}, layer.entity || t('Neue Lichtebene')),
+          field('Entität', layer.entity, value => { layer.entity = value; }),
+          field('Transparentes Lichtbild', layer.image, value => { layer.image = value; }),
+          p._row(t('Helligkeit der Lichtquelle übernehmen'), null, p._select(String(layer.brightness !== false), [['true', t('Ein')], ['false', t('Aus')]], value => { layer.brightness = value === 'true'; })),
+          button('Entfernen', () => { scene.overlays.splice(index, 1); refresh(); }))));
+        fields.push(button('Lichtebene hinzufügen', () => { scene.overlays ||= []; if (scene.overlays.length < 12) scene.overlays.push({ entity: '', image: '' }); refresh(); }),
+          button('Tageslichtszene entfernen', () => { delete room.scene; refresh(); }));
+        out.push(p._el('details', {}, p._el('summary', {}, t('Tageslichtszene und Lichtebenen')), ...fields));
+      } else if (d.luxe_scene_supported) out.push(button('Tageslichtszene hinzufügen', () => {
+        room.scene = { layout: 'panorama', aspect_ratio: 16 / 9, images: { morning: room.image || '', noon: room.image || '', evening: room.image || '', night: room.image_night || room.image || '' }, overlays: [] };
+        refresh();
+      }));
       out.push(field('Schnellzugriffe (bis zu 4, kommagetrennt)', (room.shortcuts || []).join(', '), value => { room.shortcuts = value.split(',').map(x => x.trim()).filter(Boolean); }));
       out.push(p._el('h3', {}, t('Kacheln')));
       if (!room.tiles) out.push(p._el('p', {}, t('Dashboard-Entitäten werden automatisch übernommen.')));
@@ -87,6 +110,7 @@ export function openLuxe(p, d) {
             if (!room || typeof room !== 'object' || Array.isArray(room)) throw Error('Invalid room');
             if (room.shortcuts !== undefined && (!Array.isArray(room.shortcuts) || room.shortcuts.some(x => typeof x !== 'string'))) throw Error('Invalid shortcuts');
             if (room.tiles !== undefined && (!Array.isArray(room.tiles) || room.tiles.some(x => !x || typeof x !== 'object' || Array.isArray(x)))) throw Error('Invalid tiles');
+            if (room.scene !== undefined && (!room.scene || typeof room.scene !== 'object' || !room.scene.images || typeof room.scene.images !== 'object' || Array.isArray(room.scene.images) || (room.scene.overlays !== undefined && (!Array.isArray(room.scene.overlays) || room.scene.overlays.some(x => !x || typeof x !== 'object' || Array.isArray(x)))))) throw Error('Invalid scene');
           }
           for (const key of Object.keys(cfg)) delete cfg[key];
           Object.assign(cfg, value); jsonDraft = null; selected = Object.keys(cfg.rooms)[0] || ''; error = ''; refresh();

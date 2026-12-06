@@ -175,3 +175,32 @@ test('Luxe cancellation sends nothing and unsupported devices cannot select Luxe
   assert.equal(e.sent(), undefined);
   assert.ok(e.closed());
 });
+
+test('solar scene edits preserve cropped layers through rerenders and save', async () => {
+  const scene = { layout: 'panorama', images: { morning: '/local/am.webp', noon: '/local/day.webp', evening: '/local/pm.webp', night: '/local/night.webp' },
+    overlays: [{ entity: 'light.ceiling', image: '/local/ceiling.webp', x: 0.2, y: 0.1, width: 0.6, height: 0.7, brightness: true }] };
+  const d = { id: 'scene-display', luxe_scene_supported: true, luxe: { version: 1, mode: 'luxe', rooms: { kitchen: { scene } } } };
+  const e = luxeEditor(d); openLuxe(e.p, d);
+  e.nodes().find(n => n.attrs?.label === 'Morgenbild').children[0].attrs.oninput({ target: { value: '/local/new-am.webp' } });
+  e.nodes().find(n => n.tag === 'button' && n.children.includes('Lichtebene hinzufügen')).attrs.onclick();
+  assert.equal(e.nodes().find(n => n.attrs?.label === 'Morgenbild').children[0].attrs.value, '/local/new-am.webp');
+  const layers = e.nodes().filter(n => n.tag === 'details' && n.children.some(c => c.tag === 'summary' && c.children.includes('Neue Lichtebene')));
+  const newLayer = layers[0];
+  newLayer.children.find(n => n.attrs?.label === 'Entität').children[0].attrs.oninput({ target: { value: 'switch.hood' } });
+  newLayer.children.find(n => n.attrs?.label === 'Transparentes Lichtbild').children[0].attrs.oninput({ target: { value: '/local/hood.webp' } });
+  await e.nodes().find(n => n.tag === 'button' && n.children.includes('Speichern')).attrs.onclick();
+  const saved = e.sent().config.rooms.kitchen.scene;
+  assert.deepEqual(saved.overlays[0], scene.overlays[0]);
+  assert.equal(saved.overlays[1].entity, 'switch.hood');
+  assert.equal(saved.images.morning, '/local/new-am.webp');
+  assert.equal(scene.images.morning, '/local/am.webp');
+  assert.equal(scene.overlays.length, 1);
+});
+
+test('solar scene creation is only offered on capable displays', () => {
+  for (const supported of [false, true]) {
+    const d = { id: 'display', luxe_scene_supported: supported, luxe: { version: 1, mode: 'luxe', rooms: { kitchen: {} } } };
+    const e = luxeEditor(d); openLuxe(e.p, d);
+    assert.equal(e.nodes().some(n => n.tag === 'button' && n.children.includes('Tageslichtszene hinzufügen')), supported);
+  }
+});

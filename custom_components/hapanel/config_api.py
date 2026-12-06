@@ -88,6 +88,7 @@ def _display(hass: HomeAssistant, hub, dev_id: str) -> dict[str, Any]:
         "saver": saver.config(dev),
         "luxe": luxe.config(dev),
         "luxe_supported": luxe.supported(dev),
+        "luxe_scene_supported": luxe.scene_supported(dev),
         "gestures": gestures.config(dev),
         # ab 1.3.0: Tastenbelegung und vorhandene Tasten
         "keys": gestures.keys_config(dev),

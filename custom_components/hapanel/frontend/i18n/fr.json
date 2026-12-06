@@ -668,5 +668,20 @@
   "Schnellzugriffe (bis zu 4, kommagetrennt)": "Raccourcis (4 maximum, séparés par des virgules)",
   "Konfiguration (JSON)": "Configuration (JSON)",
   "Räume bearbeiten": "Modifier les pièces",
-  "Raum entfernen": "Supprimer la pièce"
+  "Raum entfernen": "Supprimer la pièce",
+  "Automatisch nach Sonnenstand: Morgen, Tag, Abend und Nacht.": "Suit automatiquement le soleil : matin, journée, soir et nuit.",
+  "Morgenbild": "Image du matin",
+  "Tagesbild": "Image de journée",
+  "Abendbild": "Image du soir",
+  "Bildformat": "Disposition de l’image",
+  "Im Raumbild einpassen": "Adapter à l’image de la pièce",
+  "Panorama mit seitlichen Kacheln": "Panorama avec tuiles sur le côté",
+  "Seitenverhältnis": "Rapport largeur/hauteur",
+  "Neue Lichtebene": "Nouvelle couche lumineuse",
+  "Transparentes Lichtbild": "Image lumineuse transparente",
+  "Helligkeit der Lichtquelle übernehmen": "Suivre la luminosité de la lumière",
+  "Lichtebene hinzufügen": "Ajouter une couche lumineuse",
+  "Tageslichtszene entfernen": "Supprimer la scène solaire",
+  "Tageslichtszene und Lichtebenen": "Scène solaire et couches lumineuses",
+  "Tageslichtszene hinzufügen": "Ajouter une scène solaire"
 }

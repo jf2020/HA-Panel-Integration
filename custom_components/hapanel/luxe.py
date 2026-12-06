@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import re
+import math
 from copy import deepcopy
 from typing import Any
 from urllib.parse import urlsplit
 
 DEFAULTS = {"version": 1, "mode": "classic", "dashboard": "", "rooms": {}}
 ENTITY = re.compile(r"[a-z_][a-z0-9_]*\.[a-z0-9_]+\Z")
-ROOM_KEYS = {"image", "image_on", "image_night", "light", "shortcuts", "tiles"}
+ROOM_KEYS = {"image", "image_on", "image_night", "light", "shortcuts", "tiles", "scene"}
 TILE_KEYS = {"entity", "name", "icon", "image", "image_on", "brightness"}
 
 
@@ -41,6 +42,43 @@ def _entity(value: Any) -> str:
     return text
 
 
+def _scene(value: Any) -> dict[str, Any]:
+    phases = {"morning", "noon", "evening", "night"}
+    if not isinstance(value, dict) or set(value) - {"images", "overlays", "layout", "aspect_ratio"}:
+        raise ValueError("Invalid scene options")
+    if value.get("layout", "fit") not in ("fit", "panorama"):
+        raise ValueError("Invalid scene layout")
+    ratio = value.get("aspect_ratio", 16 / 9)
+    if type(ratio) not in (int, float) or not math.isfinite(ratio) or not 0.5 <= ratio <= 3:
+        raise ValueError("Invalid scene aspect ratio")
+    images = value.get("images")
+    if not isinstance(images, dict) or set(images) != phases:
+        raise ValueError("Four scene backgrounds are required")
+    for phase, image in images.items():
+        images[phase] = _image(image)
+        if not images[phase]:
+            raise ValueError("Scene backgrounds cannot be empty")
+    layers = value.get("overlays", [])
+    if not isinstance(layers, list) or len(layers) > 12:
+        raise ValueError("Use up to 12 light layers")
+    for layer in layers:
+        if not isinstance(layer, dict) or set(layer) - {"entity", "image", "x", "y", "width", "height", "brightness"}:
+            raise ValueError("Invalid overlay options")
+        layer["entity"] = _entity(layer.get("entity"))
+        layer["image"] = _image(layer.get("image"))
+        if not layer["image"]:
+            raise ValueError("Overlay image cannot be empty")
+        if "brightness" in layer and type(layer["brightness"]) is not bool:
+            raise ValueError("Invalid overlay brightness")
+        bounds = [layer.get(k, default) for k, default in (("x", 0), ("y", 0), ("width", 1), ("height", 1))]
+        if any(type(x) not in (int, float) or not math.isfinite(x) for x in bounds):
+            raise ValueError("Invalid overlay bounds")
+        x, y, width, height = bounds
+        if x < 0 or y < 0 or width <= 0 or height <= 0 or x + width > 1.000001 or y + height > 1.000001:
+            raise ValueError("Overlay outside scene")
+    return value
+
+
 def normalize(value: Any) -> dict[str, Any]:
     """Reject invalid configs before persisting; bound the number of native views/images."""
     if not isinstance(value, dict) or set(value) - DEFAULTS.keys():
@@ -61,6 +99,8 @@ def normalize(value: Any) -> dict[str, Any]:
         for key in ("image", "image_on", "image_night"):
             if key in room:
                 room[key] = _image(room[key])
+        if "scene" in room:
+            room["scene"] = _scene(room["scene"])
         if "light" in room and room["light"] != "":
             room["light"] = _entity(room["light"])
         shortcuts = room.get("shortcuts", [])
@@ -102,4 +142,15 @@ def supported(dev: dict[str, Any]) -> bool:
 
 
 def payload(dev: dict[str, Any]) -> dict[str, Any]:
-    return {"type": "luxe_config", "config": config(dev)}
+    cfg = config(dev)
+    if not scene_supported(dev):
+        for room in cfg["rooms"].values():
+            room.pop("scene", None)  # Keep the ordinary image usable after an app rollback.
+    return {"type": "luxe_config", "config": cfg}
+
+
+def scene_supported(dev: dict[str, Any]) -> bool:
+    value = dev
+    for key in ("capabilities", "presentation", "luxe"):
+        value = value.get(key) if isinstance(value, dict) else None
+    return supported(dev) and isinstance(value, dict) and type(value.get("scene")) is int and value["scene"] == 1
