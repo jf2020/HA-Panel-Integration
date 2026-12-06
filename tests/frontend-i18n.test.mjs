@@ -220,3 +220,19 @@ test('image controls retain normalized positions and labels when changing layout
   assert.deepEqual(saved.hotspots, [{ entity: 'light.ceiling', name: 'Ceiling', x: .65, y: .2 }]);
   assert.equal(d.luxe.rooms.kitchen.scene.hotspots[0].x, .4);
 });
+
+test('scene buttons require capability and retain labels, order and draft isolation', async () => {
+  const scene = { images: { morning: '/local/am', noon: '/local/day', evening: '/local/pm', night: '/local/night' },
+    buttons: [{ entity: 'scene.relax', name: 'Relax', icon: 'mdi:palette' }, { entity: 'script.room_off', name: 'All off' }] };
+  const d = { id: 'scene-buttons', luxe_scene_buttons_supported: false, luxe: { version: 1, mode: 'luxe', rooms: { room: { scene } } } };
+  const e = luxeEditor(d); openLuxe(e.p, d);
+  assert.ok(!e.nodes().some(n => n.tag === 'button' && n.children.includes('Szenentaste hinzufügen')));
+  d.luxe_scene_buttons_supported = true; openLuxe(e.p, d);
+  assert.ok(e.nodes().some(n => n.tag === 'button' && n.children.includes('Szenentaste hinzufügen')));
+  const details = e.nodes().find(n => n.tag === 'details' && n.children.some(c => c.tag === 'summary' && c.children.includes('All off')));
+  details.children.find(n => n.attrs?.label === 'Name').children[0].attrs.oninput({ target: { value: 'Tout éteindre' } });
+  details.children.find(n => n.tag === 'button' && n.children.includes('Nach oben')).attrs.onclick();
+  await e.nodes().find(n => n.tag === 'button' && n.children.includes('Speichern')).attrs.onclick();
+  assert.deepEqual(e.sent().config.rooms.room.scene.buttons, [{ entity: 'script.room_off', name: 'Tout éteindre' }, scene.buttons[0]]);
+  assert.equal(scene.buttons[1].name, 'All off');
+});

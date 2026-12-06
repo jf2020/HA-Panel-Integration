@@ -1,4 +1,4 @@
-import { luxeCard } from './hapanel-luxe.js?v=4';
+import { luxeCard } from './hapanel-luxe.js?v=5';
 // Version module imports as well as catalogs: older frontends cached the pre-LANGUAGES module.
 import { LANGUAGES, hasCatalog, loadCatalog, resolveLanguage, setVersion, translate } from './hapanel-i18n.js?v=2';
 

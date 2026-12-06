@@ -688,5 +688,8 @@
   "Neuer Bildschalter": "New image control",
   "Horizontale Position (%)": "Horizontal position (%)",
   "Vertikale Position (%)": "Vertical position (%)",
-  "Bildschalter hinzufügen": "Add image control"
+  "Bildschalter hinzufügen": "Add image control",
+  "Neue Szenentaste": "New scene button",
+  "Szenentaste hinzufügen": "Add scene button",
+  "Bis zu vier Glastasten am unteren Bildrand: Szene oder Skript starten, Helfer umschalten.": "Up to four glass buttons at the bottom of the image: activate a scene or script, or toggle a helper."
 }

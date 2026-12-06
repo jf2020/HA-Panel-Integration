@@ -44,7 +44,7 @@ def _entity(value: Any) -> str:
 
 def _scene(value: Any) -> dict[str, Any]:
     phases = {"morning", "noon", "evening", "night"}
-    if not isinstance(value, dict) or set(value) - {"images", "overlays", "layout", "aspect_ratio", "hotspots"}:
+    if not isinstance(value, dict) or set(value) - {"images", "overlays", "layout", "aspect_ratio", "hotspots", "buttons"}:
         raise ValueError("Invalid scene options")
     if value.get("layout", "fit") not in ("fit", "panorama", "sidebar"):
         raise ValueError("Invalid scene layout")
@@ -76,6 +76,21 @@ def _scene(value: Any) -> dict[str, Any]:
         x, y, width, height = bounds
         if x < 0 or y < 0 or width <= 0 or height <= 0 or x + width > 1.000001 or y + height > 1.000001:
             raise ValueError("Overlay outside scene")
+    buttons = value.get("buttons", [])
+    if not isinstance(buttons, list) or len(buttons) > 4:
+        raise ValueError("Use up to four scene buttons")
+    seen_buttons = set()
+    for button in buttons:
+        if not isinstance(button, dict) or set(button) - {"entity", "name", "icon"}:
+            raise ValueError("Invalid scene button options")
+        entity = _entity(button.get("entity"))
+        if entity.split(".")[0] not in ("scene", "script", "input_boolean") or entity in seen_buttons:
+            raise ValueError("Invalid or duplicate scene button")
+        seen_buttons.add(entity)
+        button["entity"] = entity
+        for key in ("name", "icon"):
+            if key in button:
+                button[key] = _text(button[key], 120)
     spots = value.get("hotspots", [])
     if not isinstance(spots, list) or len(spots) > 12:
         raise ValueError("Use up to 12 scene controls")
@@ -162,6 +177,15 @@ def supported(dev: dict[str, Any]) -> bool:
 
 def payload(dev: dict[str, Any]) -> dict[str, Any]:
     cfg = config(dev)
+    if not scene_buttons_supported(dev):
+        for room in cfg["rooms"].values():
+            buttons = room.get("scene", {}).pop("buttons", [])
+            if "tiles" in room:
+                ids = {tile["entity"] for tile in room["tiles"]}
+                for button in buttons:
+                    if button["entity"] not in ids and len(room["tiles"]) < 48:
+                        room["tiles"].append(button)
+                        ids.add(button["entity"])
     if not scene_controls_supported(dev):
         for room in cfg["rooms"].values():
             scene = room.get("scene", {})
@@ -193,3 +217,10 @@ def scene_controls_supported(dev: dict[str, Any]) -> bool:
     for key in ("capabilities", "presentation", "luxe"):
         value = value.get(key) if isinstance(value, dict) else None
     return scene_supported(dev) and isinstance(value, dict) and type(value.get("scene_controls")) is int and value["scene_controls"] == 1
+
+
+def scene_buttons_supported(dev: dict[str, Any]) -> bool:
+    value = dev
+    for key in ("capabilities", "presentation", "luxe"):
+        value = value.get(key) if isinstance(value, dict) else None
+    return scene_supported(dev) and isinstance(value, dict) and type(value.get("scene_buttons")) is int and value["scene_buttons"] == 1

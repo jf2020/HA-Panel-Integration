@@ -688,5 +688,8 @@
   "Neuer Bildschalter": "Nouvelle commande sur l’image",
   "Horizontale Position (%)": "Position horizontale (%)",
   "Vertikale Position (%)": "Position verticale (%)",
-  "Bildschalter hinzufügen": "Ajouter une commande sur l’image"
+  "Bildschalter hinzufügen": "Ajouter une commande sur l’image",
+  "Neue Szenentaste": "Nouveau bouton de scène",
+  "Szenentaste hinzufügen": "Ajouter un bouton de scène",
+  "Bis zu vier Glastasten am unteren Bildrand: Szene oder Skript starten, Helfer umschalten.": "Jusqu’à quatre boutons en verre au bas de l’image : activer une scène ou un script, ou basculer un assistant booléen."
 }

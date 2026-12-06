@@ -79,6 +79,17 @@ export function openLuxe(p, d) {
         if (d.luxe_scene_controls_supported) fields.push(button('Bildschalter hinzufügen', () => {
           scene.hotspots ||= []; if (scene.hotspots.length < 12) scene.hotspots.push({ entity: '', x: .5, y: .5 }); refresh();
         }));
+        (scene.buttons || []).forEach((preset, index) => fields.push(p._el('details', {}, p._el('summary', {}, preset.name || preset.entity || t('Neue Szenentaste')),
+          field('Entität', preset.entity, value => { preset.entity = value; }, 'scene.relax'),
+          field('Name', preset.name, value => setText(preset, 'name', value)),
+          field('Symbol', preset.icon, value => setText(preset, 'icon', value)),
+          button('Nach oben', () => { if (index > 0) [scene.buttons[index - 1], scene.buttons[index]] = [scene.buttons[index], scene.buttons[index - 1]]; refresh(); }),
+          button('Entfernen', () => { scene.buttons.splice(index, 1); refresh(); }))));
+        if (d.luxe_scene_buttons_supported) fields.push(
+          p._el('p', {}, t('Bis zu vier Glastasten am unteren Bildrand: Szene oder Skript starten, Helfer umschalten.')),
+          button('Szenentaste hinzufügen', () => {
+            scene.buttons ||= []; if (scene.buttons.length < 4) scene.buttons.push({ entity: '' }); refresh();
+          }));
         fields.push(button('Tageslichtszene entfernen', () => { delete room.scene; refresh(); }));
         out.push(p._el('details', {}, p._el('summary', {}, t('Tageslichtszene und Lichtebenen')), ...fields));
       } else if (d.luxe_scene_supported) out.push(button('Tageslichtszene hinzufügen', () => {
@@ -121,6 +132,7 @@ export function openLuxe(p, d) {
             if (room.shortcuts !== undefined && (!Array.isArray(room.shortcuts) || room.shortcuts.some(x => typeof x !== 'string'))) throw Error('Invalid shortcuts');
             if (room.tiles !== undefined && (!Array.isArray(room.tiles) || room.tiles.some(x => !x || typeof x !== 'object' || Array.isArray(x)))) throw Error('Invalid tiles');
             if (room.scene !== undefined && (!room.scene || typeof room.scene !== 'object' || !room.scene.images || typeof room.scene.images !== 'object' || Array.isArray(room.scene.images) || (room.scene.overlays !== undefined && (!Array.isArray(room.scene.overlays) || room.scene.overlays.some(x => !x || typeof x !== 'object' || Array.isArray(x)))))) throw Error('Invalid scene');
+            if (room.scene?.buttons !== undefined && (!Array.isArray(room.scene.buttons) || room.scene.buttons.some(x => !x || typeof x !== 'object' || Array.isArray(x)))) throw Error('Invalid scene buttons');
             if (room.scene?.hotspots !== undefined && (!Array.isArray(room.scene.hotspots) || room.scene.hotspots.some(x => !x || typeof x !== 'object' || Array.isArray(x)))) throw Error('Invalid scene controls');
           }
           for (const key of Object.keys(cfg)) delete cfg[key];

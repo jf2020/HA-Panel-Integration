@@ -116,3 +116,35 @@ def test_scene_controls_reject_invalid_coordinates_and_controls(spot):
     cfg["rooms"]["kitchen"]["scene"]["hotspots"] = [spot]
     with pytest.raises(ValueError):
         luxe.normalize(cfg)
+
+
+def test_scene_buttons_roundtrip_subscription_metadata_and_rollback():
+    cfg = scene_config()
+    room = cfg['rooms']['kitchen']
+    buttons = [{'entity': 'input_boolean.mood', 'name': 'Mood'}, {'entity': 'scene.relax'}, {'entity': 'script.room_off'}]
+    room['scene']['buttons'] = buttons
+    room['tiles'] = [{'entity': 'sensor.energy'}, {'entity': 'scene.relax'}]
+    dev = {'luxe': cfg, 'capabilities': {'presentation': {'luxe': {'version': 1, 'scene': 1, 'scene_controls': 1}}}}
+    assert luxe.normalize(cfg)['rooms']['kitchen']['scene']['buttons'] == buttons
+    fallback = luxe.payload(dev)['config']['rooms']['kitchen']
+    assert 'buttons' not in fallback['scene']
+    assert [t['entity'] for t in fallback['tiles']] == ['sensor.energy', 'scene.relax', 'input_boolean.mood', 'script.room_off']
+    assert room['scene']['buttons'] == buttons and len(room['tiles']) == 2
+    caps = dev['capabilities']['presentation']['luxe']
+    caps['scene_buttons'] = True
+    assert not luxe.scene_buttons_supported(dev)
+    caps['scene_buttons'] = 1
+    assert luxe.scene_buttons_supported(dev)
+    assert luxe.payload(dev)['config']['rooms']['kitchen']['scene']['buttons'] == buttons
+
+
+@pytest.mark.parametrize('buttons', [
+    None, {}, [None], [{'entity': 'lock.front'}], [{'entity': 'scene.relax', 'name': False}],
+    [{'entity': 'scene.relax', 'service': 'homeassistant.turn_off'}],
+    [{'entity': 'scene.relax'}] * 2, [{'entity': f'scene.preset{i}'} for i in range(5)],
+])
+def test_rejects_invalid_scene_buttons(buttons):
+    cfg = scene_config()
+    cfg['rooms']['kitchen']['scene']['buttons'] = buttons
+    with pytest.raises(ValueError):
+        luxe.normalize(cfg)
