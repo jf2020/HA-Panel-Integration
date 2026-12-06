@@ -683,5 +683,10 @@
   "Lichtebene hinzufügen": "Ajouter une couche lumineuse",
   "Tageslichtszene entfernen": "Supprimer la scène solaire",
   "Tageslichtszene und Lichtebenen": "Scène solaire et couches lumineuses",
-  "Tageslichtszene hinzufügen": "Ajouter une scène solaire"
+  "Tageslichtszene hinzufügen": "Ajouter une scène solaire",
+  "Bild mit einer festen Kachelspalte": "Image avec une colonne de tuiles fixe",
+  "Neuer Bildschalter": "Nouvelle commande sur l’image",
+  "Horizontale Position (%)": "Position horizontale (%)",
+  "Vertikale Position (%)": "Position verticale (%)",
+  "Bildschalter hinzufügen": "Ajouter une commande sur l’image"
 }

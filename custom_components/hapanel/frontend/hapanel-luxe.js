@@ -60,7 +60,7 @@ export function openLuxe(p, d) {
           field('Tagesbild', scene.images.noon, value => { scene.images.noon = value; }),
           field('Abendbild', scene.images.evening, value => { scene.images.evening = value; }),
           field('Nachtbild', scene.images.night, value => { scene.images.night = value; }),
-          p._row(t('Bildformat'), null, p._select(scene.layout || 'fit', [['fit', t('Im Raumbild einpassen')], ['panorama', t('Panorama mit seitlichen Kacheln')]], value => { scene.layout = value; })),
+          p._row(t('Bildformat'), null, p._select(scene.layout || 'fit', [['fit', t('Im Raumbild einpassen')], ['panorama', t('Panorama mit seitlichen Kacheln')], ...(d.luxe_scene_controls_supported || scene.layout === 'sidebar' ? [['sidebar', t('Bild mit einer festen Kachelspalte')]] : [])], value => { scene.layout = value; })),
           field('Seitenverhältnis', String(scene.aspect_ratio || 16 / 9), value => { scene.aspect_ratio = Number(value); }),
         ];
         (scene.overlays || []).forEach((layer, index) => fields.push(p._el('details', {}, p._el('summary', {}, layer.entity || t('Neue Lichtebene')),
@@ -68,8 +68,18 @@ export function openLuxe(p, d) {
           field('Transparentes Lichtbild', layer.image, value => { layer.image = value; }),
           p._row(t('Helligkeit der Lichtquelle übernehmen'), null, p._select(String(layer.brightness !== false), [['true', t('Ein')], ['false', t('Aus')]], value => { layer.brightness = value === 'true'; })),
           button('Entfernen', () => { scene.overlays.splice(index, 1); refresh(); }))));
-        fields.push(button('Lichtebene hinzufügen', () => { scene.overlays ||= []; if (scene.overlays.length < 12) scene.overlays.push({ entity: '', image: '' }); refresh(); }),
-          button('Tageslichtszene entfernen', () => { delete room.scene; refresh(); }));
+        fields.push(button('Lichtebene hinzufügen', () => { scene.overlays ||= []; if (scene.overlays.length < 12) scene.overlays.push({ entity: '', image: '' }); refresh(); }));
+        (scene.hotspots || []).forEach((spot, index) => fields.push(p._el('details', {}, p._el('summary', {}, spot.name || spot.entity || t('Neuer Bildschalter')),
+          field('Entität', spot.entity, value => { spot.entity = value; }),
+          field('Name', spot.name, value => setText(spot, 'name', value)),
+          field('Symbol', spot.icon, value => setText(spot, 'icon', value)),
+          field('Horizontale Position (%)', String(spot.x * 100), value => { spot.x = Number(value) / 100; }),
+          field('Vertikale Position (%)', String(spot.y * 100), value => { spot.y = Number(value) / 100; }),
+          button('Entfernen', () => { scene.hotspots.splice(index, 1); refresh(); }))));
+        if (d.luxe_scene_controls_supported) fields.push(button('Bildschalter hinzufügen', () => {
+          scene.hotspots ||= []; if (scene.hotspots.length < 12) scene.hotspots.push({ entity: '', x: .5, y: .5 }); refresh();
+        }));
+        fields.push(button('Tageslichtszene entfernen', () => { delete room.scene; refresh(); }));
         out.push(p._el('details', {}, p._el('summary', {}, t('Tageslichtszene und Lichtebenen')), ...fields));
       } else if (d.luxe_scene_supported) out.push(button('Tageslichtszene hinzufügen', () => {
         room.scene = { layout: 'panorama', aspect_ratio: 16 / 9, images: { morning: room.image || '', noon: room.image || '', evening: room.image || '', night: room.image_night || room.image || '' }, overlays: [] };
@@ -111,6 +121,7 @@ export function openLuxe(p, d) {
             if (room.shortcuts !== undefined && (!Array.isArray(room.shortcuts) || room.shortcuts.some(x => typeof x !== 'string'))) throw Error('Invalid shortcuts');
             if (room.tiles !== undefined && (!Array.isArray(room.tiles) || room.tiles.some(x => !x || typeof x !== 'object' || Array.isArray(x)))) throw Error('Invalid tiles');
             if (room.scene !== undefined && (!room.scene || typeof room.scene !== 'object' || !room.scene.images || typeof room.scene.images !== 'object' || Array.isArray(room.scene.images) || (room.scene.overlays !== undefined && (!Array.isArray(room.scene.overlays) || room.scene.overlays.some(x => !x || typeof x !== 'object' || Array.isArray(x)))))) throw Error('Invalid scene');
+            if (room.scene?.hotspots !== undefined && (!Array.isArray(room.scene.hotspots) || room.scene.hotspots.some(x => !x || typeof x !== 'object' || Array.isArray(x)))) throw Error('Invalid scene controls');
           }
           for (const key of Object.keys(cfg)) delete cfg[key];
           Object.assign(cfg, value); jsonDraft = null; selected = Object.keys(cfg.rooms)[0] || ''; error = ''; refresh();

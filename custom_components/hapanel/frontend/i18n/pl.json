@@ -683,5 +683,10 @@
   "Lichtebene hinzufügen": "Add light overlay",
   "Tageslichtszene entfernen": "Remove daylight scene",
   "Tageslichtszene und Lichtebenen": "Daylight scene and light overlays",
-  "Tageslichtszene hinzufügen": "Add daylight scene"
+  "Tageslichtszene hinzufügen": "Add daylight scene",
+  "Bild mit einer festen Kachelspalte": "Image with one fixed tile column",
+  "Neuer Bildschalter": "New image control",
+  "Horizontale Position (%)": "Horizontal position (%)",
+  "Vertikale Position (%)": "Vertical position (%)",
+  "Bildschalter hinzufügen": "Add image control"
 }

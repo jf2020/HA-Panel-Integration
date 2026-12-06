@@ -204,3 +204,19 @@ test('solar scene creation is only offered on capable displays', () => {
     assert.equal(e.nodes().some(n => n.tag === 'button' && n.children.includes('Tageslichtszene hinzufügen')), supported);
   }
 });
+
+test('image controls retain normalized positions and labels when changing layout', async () => {
+  const d = { id: 'touch-display', luxe_scene_controls_supported: true, luxe: { version: 1, mode: 'luxe', rooms: { kitchen: {
+    scene: { images: { morning: '/local/am', noon: '/local/day', evening: '/local/pm', night: '/local/night' }, hotspots: [{ entity: 'light.ceiling', name: 'Ceiling', x: .4, y: .2 }] },
+  } } } };
+  const e = luxeEditor(d); openLuxe(e.p, d);
+  e.nodes().find(n => n.attrs?.label === 'Horizontale Position (%)').children[0].attrs.oninput({ target: { value: '65' } });
+  e.nodes().find(n => n.attrs?.label === 'Bildformat').children[0].attrs.change('sidebar');
+  e.nodes().find(n => n.tag === 'button' && n.children.includes('Lichtebene hinzufügen')).attrs.onclick();
+  assert.equal(e.nodes().find(n => n.attrs?.label === 'Horizontale Position (%)').children[0].attrs.value, '65');
+  await e.nodes().find(n => n.tag === 'button' && n.children.includes('Speichern')).attrs.onclick();
+  const saved = e.sent().config.rooms.kitchen.scene;
+  assert.equal(saved.layout, 'sidebar');
+  assert.deepEqual(saved.hotspots, [{ entity: 'light.ceiling', name: 'Ceiling', x: .65, y: .2 }]);
+  assert.equal(d.luxe.rooms.kitchen.scene.hotspots[0].x, .4);
+});

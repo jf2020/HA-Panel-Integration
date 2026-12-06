@@ -44,9 +44,9 @@ def _entity(value: Any) -> str:
 
 def _scene(value: Any) -> dict[str, Any]:
     phases = {"morning", "noon", "evening", "night"}
-    if not isinstance(value, dict) or set(value) - {"images", "overlays", "layout", "aspect_ratio"}:
+    if not isinstance(value, dict) or set(value) - {"images", "overlays", "layout", "aspect_ratio", "hotspots"}:
         raise ValueError("Invalid scene options")
-    if value.get("layout", "fit") not in ("fit", "panorama"):
+    if value.get("layout", "fit") not in ("fit", "panorama", "sidebar"):
         raise ValueError("Invalid scene layout")
     ratio = value.get("aspect_ratio", 16 / 9)
     if type(ratio) not in (int, float) or not math.isfinite(ratio) or not 0.5 <= ratio <= 3:
@@ -76,6 +76,25 @@ def _scene(value: Any) -> dict[str, Any]:
         x, y, width, height = bounds
         if x < 0 or y < 0 or width <= 0 or height <= 0 or x + width > 1.000001 or y + height > 1.000001:
             raise ValueError("Overlay outside scene")
+    spots = value.get("hotspots", [])
+    if not isinstance(spots, list) or len(spots) > 12:
+        raise ValueError("Use up to 12 scene controls")
+    seen = set()
+    for spot in spots:
+        if not isinstance(spot, dict) or set(spot) - {"entity", "x", "y", "name", "icon"}:
+            raise ValueError("Invalid scene control options")
+        entity = _entity(spot.get("entity"))
+        if entity.split(".")[0] not in ("light", "switch", "input_boolean") or entity in seen:
+            raise ValueError("Invalid or duplicate scene control")
+        seen.add(entity)
+        spot["entity"] = entity
+        for key in ("x", "y"):
+            coordinate = spot.get(key)
+            if type(coordinate) not in (int, float) or not math.isfinite(coordinate) or not 0 <= coordinate <= 1:
+                raise ValueError("Scene control outside image")
+        for key in ("name", "icon"):
+            if key in spot:
+                spot[key] = _text(spot[key], 120)
     return value
 
 
@@ -143,6 +162,19 @@ def supported(dev: dict[str, Any]) -> bool:
 
 def payload(dev: dict[str, Any]) -> dict[str, Any]:
     cfg = config(dev)
+    if not scene_controls_supported(dev):
+        for room in cfg["rooms"].values():
+            scene = room.get("scene", {})
+            spots = scene.pop("hotspots", [])
+            if scene.get("layout") == "sidebar":
+                scene["layout"] = "panorama"
+            # An app rollback must not remove the only control for a light.
+            if "tiles" in room:
+                ids = {tile["entity"] for tile in room["tiles"]}
+                for spot in spots:
+                    if spot["entity"] not in ids and len(room["tiles"]) < 48:
+                        room["tiles"].append({k: v for k, v in spot.items() if k in ("entity", "name", "icon")})
+                        ids.add(spot["entity"])
     if not scene_supported(dev):
         for room in cfg["rooms"].values():
             room.pop("scene", None)  # Keep the ordinary image usable after an app rollback.
@@ -154,3 +186,10 @@ def scene_supported(dev: dict[str, Any]) -> bool:
     for key in ("capabilities", "presentation", "luxe"):
         value = value.get(key) if isinstance(value, dict) else None
     return supported(dev) and isinstance(value, dict) and type(value.get("scene")) is int and value["scene"] == 1
+
+
+def scene_controls_supported(dev: dict[str, Any]) -> bool:
+    value = dev
+    for key in ("capabilities", "presentation", "luxe"):
+        value = value.get(key) if isinstance(value, dict) else None
+    return scene_supported(dev) and isinstance(value, dict) and type(value.get("scene_controls")) is int and value["scene_controls"] == 1

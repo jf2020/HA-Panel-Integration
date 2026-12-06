@@ -84,3 +84,35 @@ def test_rejects_invalid_layer(option, value):
     cfg["rooms"]["kitchen"]["scene"]["overlays"][0][option] = value
     with pytest.raises(ValueError):
         luxe.normalize(cfg)
+
+
+def test_scene_controls_roundtrip_and_rollback_keeps_all_controls():
+    cfg = scene_config()
+    room = cfg["rooms"]["kitchen"]
+    room["tiles"] = [{"entity": "sensor.energy"}]
+    room["scene"].update(layout="sidebar", hotspots=[{"entity": "switch.hood", "name": "Hood", "x": 0.3, "y": 0.4}])
+    assert luxe.normalize(cfg)["rooms"]["kitchen"]["scene"] == room["scene"]
+    dev = {"luxe": cfg, "capabilities": {"presentation": {"luxe": {"version": 1, "scene": 1}}}}
+    fallback = luxe.payload(dev)["config"]["rooms"]["kitchen"]
+    assert "hotspots" not in fallback["scene"]
+    assert fallback["scene"]["layout"] == "panorama"
+    assert fallback["tiles"] == [{"entity": "sensor.energy"}, {"entity": "switch.hood", "name": "Hood"}]
+    assert len(room["tiles"]) == 1  # no mutation of saved settings
+    dev["capabilities"]["presentation"]["luxe"]["scene_controls"] = 1
+    assert luxe.scene_controls_supported(dev)
+    assert luxe.payload(dev)["config"]["rooms"]["kitchen"]["scene"] == room["scene"]
+    dev["capabilities"]["presentation"]["luxe"]["scene_controls"] = True
+    assert not luxe.scene_controls_supported(dev)
+
+
+@pytest.mark.parametrize("spot", [
+    {"entity": "light.a", "x": -0.1, "y": 0.5}, {"entity": "light.a", "x": 0.5, "y": 1.1},
+    {"entity": "light.a", "x": True, "y": 0.5}, {"entity": "light.a", "x": 0.5, "y": float("nan")},
+    {"entity": "lock.front", "x": 0.5, "y": 0.5}, {"entity": "light.a", "x": 0.5},
+    {"entity": "light.a", "x": 0.5, "y": 0.5, "name": 1},
+])
+def test_scene_controls_reject_invalid_coordinates_and_controls(spot):
+    cfg = scene_config()
+    cfg["rooms"]["kitchen"]["scene"]["hotspots"] = [spot]
+    with pytest.raises(ValueError):
+        luxe.normalize(cfg)

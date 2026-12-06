@@ -663,6 +663,8 @@ class DeviceHub:
             raise ValueError("This display app does not support Luxe yet")
         if any("scene" in room for room in cfg["rooms"].values()) and not luxe.scene_supported(dev):
             raise ValueError("Update the display app before configuring layered scenes")
+        if any("hotspots" in room.get("scene", {}) or room.get("scene", {}).get("layout") == "sidebar" for room in cfg["rooms"].values()) and not luxe.scene_controls_supported(dev):
+            raise ValueError("Update the display app before configuring scene controls")
         dev["luxe"] = cfg
         self._save()
         self.push_luxe(dev_id)
