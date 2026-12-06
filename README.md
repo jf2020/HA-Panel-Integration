@@ -404,3 +404,7 @@ copy `en.json` to `<code>.json`, translate the values (keep `{0}`, `{1}` placeho
 add `app/src/main/res/values-<code>/settings.xml` and `strings.xml` in the HA-Panel repository.
 
 Frontend translation checks: `node --test tests/frontend-i18n.test.mjs` (Node 22 or later).
+
+### Cinematic screensaver (fork)
+
+Under **Screen → Screensaver → Photos with clock**, select **Photo style → Cinematic** and a weather entity supporting daily forecasts. The companion app shows a large clock/date, current conditions and the next five calendar days. Use weather photos, timed rotation and sun/weather triggers for changing backgrounds; 60-second intervals and a 2.2-second crossfade suit wall panels. Classic remains the default and older apps fall back to their classic layout. Requires the companion fork with cinematic screensaver support. New French labels were translated automatically; other additional languages currently use English fallback for these editor labels.

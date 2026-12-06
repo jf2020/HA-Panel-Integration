@@ -691,5 +691,8 @@
   "Bildschalter hinzufügen": "Add image control",
   "Neue Szenentaste": "New scene button",
   "Szenentaste hinzufügen": "Add scene button",
-  "Bis zu vier Glastasten am unteren Bildrand: Szene oder Skript starten, Helfer umschalten.": "Up to four glass buttons at the bottom of the image: activate a scene or script, or toggle a helper."
+  "Bis zu vier Glastasten am unteren Bildrand: Szene oder Skript starten, Helfer umschalten.": "Up to four glass buttons at the bottom of the image: activate a scene or script, or toggle a helper.",
+  "Fotostil": "Photo style",
+  "Kino": "Cinematic",
+  "Kino: große Uhr, aktuelles Wetter und fünf kommende Tage. Benötigt eine App mit Kino-Schoner.": "Cinematic: a large clock, current weather and the next five days. Requires an app with the cinematic screensaver."
 }

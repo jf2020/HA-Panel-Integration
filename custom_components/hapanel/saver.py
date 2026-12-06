@@ -22,6 +22,7 @@ DEFAULTS: dict[str, Any] = {
     "enabled": False,
     "after": 60,             # s ohne Berührung bis zum Schoner
     "content": "clock",
+    "style": "classic",       # photos: classic | cinematic (native clock and five-day forecast)
     "clock": "digital",
     "seconds": False,
     "date": True,
@@ -142,6 +143,7 @@ def normalize(cfg: dict[str, Any]) -> dict[str, Any]:
     out["photo_interval"] = max(5, min(3600, int(cfg.get("photo_interval") or DEFAULTS["photo_interval"])))
     out["dim"] = max(0, min(100, int(cfg.get("dim") or 0)))
     out["content"] = cfg.get("content") if cfg.get("content") in CONTENTS else DEFAULTS["content"]
+    out["style"] = "cinematic" if cfg.get("style") == "cinematic" else "classic"
     out["clock"] = cfg.get("clock") if cfg.get("clock") in CLOCKS else DEFAULTS["clock"]
     w = str(cfg.get("weather") or "")
     out["weather"] = w if w.startswith("weather.") else ""
